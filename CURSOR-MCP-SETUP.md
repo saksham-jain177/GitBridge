@@ -1,134 +1,88 @@
 # Setting Up GitBridge MCP Server with Cursor IDE
 
-This guide provides instructions for setting up the GitBridge MCP server with Cursor IDE.
+This guide explains how to connect Cursor IDE to the GitBridge MCP server.
+
+GitBridge speaks MCP over Streamable HTTP, so Cursor connects to it as a remote
+("URL") MCP server. You start the server yourself (locally) or use the hosted
+instance; Cursor needs a URL, not a command.
 
 ## Prerequisites
 
-- Node.js (v14 or higher) installed
-- npm (Node Package Manager) installed
-- Cursor IDE installed
+- Cursor IDE with MCP support
+- Either network access to `https://gitbridge-mib3.onrender.com/mcp` or a local
+  checkout with Node.js 18+ (`npm install`, `GITHUB_TOKEN` in `.env`)
 
-## Setup Instructions
+## Option 1: Hosted server (no local setup)
 
-### Windows
+Create `~/.cursor/mcp.json` (Windows: `C:\Users\<username>\.cursor\mcp.json`):
 
-1. **Start the server using the batch file:**
+```json
+{
+  "mcpServers": {
+    "gitbridge": {
+      "url": "https://gitbridge-mib3.onrender.com/mcp"
+    }
+  }
+}
+```
 
-   ```bash
-   cmd /c "path\to\start-mcp-server.bat"
-   ```
+Restart Cursor. The first tool call after the Render instance has been idle can
+take 15–20 seconds while it wakes up.
 
-   Add this command to Cursor IDE's MCP configuration.
+## Option 2: Local server
 
-2. **Alternative method:**
-
-   ```bash
-   cmd /c node path\to\index.js
-   ```
-
-   Make sure to use forward slashes (/) in the path and avoid spaces in the path.
-
-### macOS/Linux
-
-1. **Start the server using the shell script:**
+1. Start the server from the repository root:
 
    ```bash
-   /path/to/start-mcp-server.sh
+   # Windows
+   start-mcp-server.bat
+   # macOS/Linux
+   ./start-mcp-server.sh
+   # or directly
+   npm start
    ```
 
-   Make sure the script is executable:
+   The server listens on `PORT` (default `10001`) and prints the port it bound to.
 
-   ```bash
-   chmod +x /path/to/start-mcp-server.sh
+2. Point Cursor at it:
+
+   ```json
+   {
+     "mcpServers": {
+       "gitbridge": {
+         "url": "http://localhost:10001/mcp"
+       }
+     }
+   }
    ```
 
-2. **Alternative method:**
+   `gitbridge-mcp.json` in this repository is the same local config, and
+   `gitbridge-mcp-hosted.json` is the hosted one.
 
-   ```bash
-   node /path/to/index.js
-   ```
+3. Restart Cursor.
+
+## Verifying the server without Cursor
+
+```bash
+# Endpoint description (name, transport, tool names)
+curl -s http://localhost:10001/mcp
+
+# Real MCP client smoke test (initialize + tools/list, optional repository)
+node scripts/mcp-smoke-client.js http://localhost:10001/mcp microsoft/vscode
+```
 
 ## Troubleshooting
 
-If you see "No tools available" in Cursor IDE:
-
-1. **Check the server logs:**
-   - Look for any errors in the server logs
-   - Verify that the server is responding to requests
-
-2. **Test the server:**
-
-   ```bash
-   node test-cursor-mcp.js
-   ```
-
-3. **Common issues:**
-   - Spaces in the path (avoid spaces in paths)
-   - Using backslashes instead of forward slashes
-   - Server not running on the expected port
-   - Missing environment variables
-
-4. **Windows-specific issues:**
-   - Use `cmd /c` prefix for commands
-   - Avoid using environment variables in the command
-   - Use full paths to executables
-
-## Testing
-
-Run the test script to verify the MCP server is working correctly:
-
-```bash
-node test-cursor-mcp.js
-```
-
-This script tests:
-
-1. Basic connection to the MCP server
-2. rpc.discover method to get available tools
-3. SSE connection for real-time updates
-4. Tool execution
-
-## Configuration
-
-### Cursor IDE Configuration
-
-1. Open Cursor IDE
-2. Go to Settings > MCP
-3. Click "Add new global MCP server"
-4. Enter a name for the server (e.g., "gitbridge-mcp")
-5. Select "Command" as the type
-6. Enter the command to start the server (see above)
-7. Click "Save"
-
-### Server Configuration
-
-The server uses the following environment variables:
-
-- `PORT`: The port to run the server on (default: 10001)
-
-You can set these variables in a `.env` file or directly in the start script.
-
-## Troubleshooting Cursor IDE
-
-If you're still having issues with Cursor IDE not showing tools:
-
-1. **Restart Cursor IDE:**
-   - Sometimes a restart is needed after adding a new MCP server
-
-2. **Check Cursor IDE logs:**
-   - Look for any errors related to MCP in the Cursor IDE logs
-
-3. **Verify the server is running:**
-   - Make sure the server is running and accessible
-   - Check that the port is correct
-
-4. **Try a different port:**
-   - If port 10001 is already in use, try a different port
-
-5. **Check for firewall issues:**
-   - Make sure your firewall is not blocking the connection
+- **"No tools available" in Cursor**: the server must be reachable at the URL
+  from Cursor's machine; check `curl -s <url>` returns the JSON description.
+- **401/403 or tool errors mentioning GITHUB_TOKEN**: the server needs a valid
+  `GITHUB_TOKEN` in its `.env` for any tool call.
+- **Tool calls fail with 406**: the client must send
+  `Accept: application/json, text/event-stream` (every standard MCP client does;
+  hand-written curl calls must add it).
+- **Port already in use**: the server tries `PORT+1` and logs the port it bound to.
 
 ## Additional Resources
 
 - [Model Context Protocol Documentation](https://modelcontextprotocol.io/introduction)
-- [Cursor IDE Documentation](https://docs.cursor.com/context/model-context-protocol)
+- [Cursor MCP Documentation](https://docs.cursor.com/context/model-context-protocol)

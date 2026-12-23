@@ -6,9 +6,8 @@
   "scripts": {
     "start": "node -r dotenv/config index.js",
     "dev": "nodemon -r dotenv/config index.js --ignore claude_desktop_config.json",
-    "test": "echo \"Error: no test specified\" && exit 1",
-    "test:mcp": "node -r dotenv/config test-mcp-connection.js",
-    "test:simple": "node -r dotenv/config simple-test.js"
+    "test": "node --test \"test/*.test.js\"",
+    "test:tools": "node -r dotenv/config scripts/mcp-smoke-client.js"
   },
   "keywords": [
     "mcp",
@@ -19,13 +18,17 @@
   "author": "",
   "license": "MIT",
   "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
     "axios": "^1.9.0",
     "cors": "^2.8.5",
+    "debug": "^4.3.4",
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
     "express-rate-limit": "^7.1.5",
     "handlebars": "^4.7.8",
-    "node-fetch": "^2.6.7"
+    "node-fetch": "^2.6.7",
+    "source-map": "^0.7.4",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "eventsource": "^4.0.0",

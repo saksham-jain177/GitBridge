@@ -248,16 +248,34 @@ app.get('/', (req, res) => {
                     repo: repoName
                 };
 
+                // MCP is stateless over Streamable HTTP: initialize, then tools/call.
+                const mcpHeaders = {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json, text/event-stream'
+                };
+                await fetch('/mcp', {
+                    method: 'POST',
+                    headers: mcpHeaders,
+                    body: JSON.stringify({
+                        jsonrpc: "2.0",
+                        id: 1,
+                        method: "initialize",
+                        params: {
+                            protocolVersion: "2025-03-26",
+                            capabilities: {},
+                            clientInfo: { name: "gitbridge-web", version: "1.0.0" }
+                        }
+                    })
+                });
+
                 const response = await fetch('/mcp', {
                     method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json'
-                    },
+                    headers: mcpHeaders,
                     body: JSON.stringify({
                         jsonrpc: "2.0",
                         id: Date.now(),
-                        method: "get_repository",
-                        params: parameters
+                        method: "tools/call",
+                        params: { name: "get_repository", arguments: parameters }
                     })
                 });
 
@@ -266,11 +284,13 @@ app.get('/', (req, res) => {
                 if (data.error) {
                     resultDiv.textContent = "Error: " + data.error.message;
                 } else if (data.result !== undefined) {
-                    resultDiv.textContent = JSON.stringify(data.result, null, 2);
-                } else if (data.params !== undefined) {
-                    // Fallback for backward compatibility
-                    console.warn('Warning: MCP response using non-standard format with params instead of result');
-                    resultDiv.textContent = JSON.stringify(data.params, null, 2);
+                    if (data.result.isError) {
+                        resultDiv.textContent = "Error: " + (data.result.content?.[0]?.text || "tool call failed");
+                    } else if (data.result.content?.[0]?.text) {
+                        resultDiv.textContent = data.result.content[0].text;
+                    } else {
+                        resultDiv.textContent = JSON.stringify(data.result, null, 2);
+                    }
                 } else {
                     resultDiv.textContent = JSON.stringify(data, null, 2);
                 }
@@ -575,8 +595,8 @@ const startServer = async (initialPort) => {
                     .once('error', reject);
             });
 
-            // Clean success message
-            console.log(`✅ Server successfully started on port ${port}`);
+            // Clean success message (actual port: PORT=0 lets the OS pick one)
+            console.log(`✅ Server successfully started on port ${server.address().port}`);
 
             return server;
         } catch (err) {

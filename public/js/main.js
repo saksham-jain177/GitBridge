@@ -447,16 +447,34 @@ async function testAPI() {
 
         const parameters = { owner, repo };
 
-        const response = await fetch('/mcp', {
+        // MCP is stateless over Streamable HTTP: initialize, then tools/call.
+        const mcpHeaders = {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json, text/event-stream'
+        };
+        await fetch('/mcp', {
             method: 'POST',
-            headers: {
-                'Content-Type': 'application/json'
-            },
+            headers: mcpHeaders,
             body: JSON.stringify({
                 jsonrpc: "2.0",
-                method: "get_repository",
+                id: 1,
+                method: "initialize",
+                params: {
+                    protocolVersion: "2025-03-26",
+                    capabilities: {},
+                    clientInfo: { name: "gitbridge-web", version: "1.0.0" }
+                }
+            })
+        });
+
+        const response = await fetch('/mcp', {
+            method: 'POST',
+            headers: mcpHeaders,
+            body: JSON.stringify({
+                jsonrpc: "2.0",
+                method: "tools/call",
                 id: Date.now(),
-                params: parameters
+                params: { name: "get_repository", arguments: parameters }
             })
         });
 

@@ -36,18 +36,16 @@ To integrate GitBridge MCP with Claude Desktop:
    - Windows: `%APPDATA%\Claude\claude_desktop_config.json`
    - macOS: `~/Library/Application Support/Claude/claude_desktop_config.json`
 
-2. Add the following to the configuration file:
+2. Add the following to the configuration file (Claude Desktop starts local stdio servers, so `mcp-remote` bridges the hosted HTTP endpoint):
 
 ```json
 {
-  "mcp_servers": [
-    {
-      "name": "GitBridge",
-      "url": "https://gitbridge-mib3.onrender.com/mcp",
-      "enabled": true,
-      "description": "GitHub Repository Analyzer"
+  "mcpServers": {
+    "gitbridge": {
+      "command": "npx",
+      "args": ["-y", "mcp-remote", "https://gitbridge-mib3.onrender.com/mcp"]
     }
-  ]
+  }
 }
 ```
 
@@ -56,23 +54,14 @@ To integrate GitBridge MCP with Claude Desktop:
 
 ### 3. Anthropic Claude API
 
-If you're using Claude through Anthropic's API, you can integrate GitBridge as follows:
+The Messages API does not call remote MCP servers by URL directly. Either use the
+[`mcp-remote`](https://www.npmjs.com/package/mcp-remote) stdio bridge from an MCP-capable
+client, or use the MCP SDK's own client (`@modelcontextprotocol/sdk/client/streamableHttp.js`)
+to list and call the tools and pass the results to the model yourself. `scripts/mcp-smoke-client.js`
+in this repository is a minimal working example of the SDK client side:
 
-```json
-{
-  "model": "claude-3-5-sonnet",
-  "max_tokens": 1000,
-  "messages": [
-    { "role": "user", "content": "Analyze the repository tensorflow/tensorflow" }
-  ],
-  "tools": [
-    {
-      "name": "GitBridge",
-      "url": "https://gitbridge-mib3.onrender.com/mcp",
-      "description": "GitHub Repository Analyzer"
-    }
-  ]
-}
+```bash
+node scripts/mcp-smoke-client.js https://gitbridge-mib3.onrender.com/mcp microsoft/vscode
 ```
 
 ## Using a Local GitBridge Server
